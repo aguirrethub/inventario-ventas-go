@@ -1,0 +1,7 @@
+*.exe
+*.db
+*.sqlite
+*.log
+.vscode/
+.idea/
+.DS_Store
