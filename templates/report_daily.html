@@ -1,0 +1,141 @@
+{{define "report_daily.html"}}
+<!--
+report_daily.html
+-----------------
+Vista de cierre del día.
+
+Responsabilidad:
+- Mostrar KPIs diarios del sistema de ventas:
+  • Número de ventas (SalesCount)
+  • Total vendido (Total)
+  • Ticket promedio (AvgTicket)
+- Mostrar ranking de productos vendidos (Rows), con cantidad y subtotal.
+- Proveer navegación rápida hacia módulos principales.
+
+Datos esperados (ViewModel):
+- DailyReportView (handlers):
+  - Rows: []DailyRow { ProductName, Qty, Subtotal }
+  - Total: float64
+  - SalesCount: int
+  - AvgTicket: float64
+-->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Cierre del día</title>
+
+  <!-- Estilos globales -->
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+  <!-- ===================== HEADER / NAVEGACIÓN ===================== -->
+  <div class="topbar">
+    <div class="inner">
+      <div class="brand">
+        <b>Cierre del día (hoy)</b>
+        <small>Resumen de ventas y productos vendidos</small>
+      </div>
+
+      <!-- Navegación a secciones principales -->
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="/">Inicio</a>
+        <a href="/products">Productos</a>
+        <a href="/sales/new">Nueva venta</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- ===================== KPI / RESUMEN ===================== -->
+    <div class="card">
+      <div class="h2">Resumen</div>
+
+      <!--
+        KPIs principales:
+        - SalesCount: cantidad de ventas del día
+        - Total: total vendido del día
+        - AvgTicket: ticket promedio (Total / SalesCount)
+      -->
+      <div class="row">
+        <div class="field">
+          <label>Ventas realizadas</label>
+          <div><span class="badge ok">{{.SalesCount}}</span></div>
+        </div>
+
+        <div class="field">
+          <label>Total vendido</label>
+          <!-- printf "%.2f" asegura formato monetario con 2 decimales -->
+          <div><b>${{printf "%.2f" .Total}}</b></div>
+        </div>
+
+        <div class="field">
+          <label>Ticket promedio</label>
+          <div><b>${{printf "%.2f" .AvgTicket}}</b></div>
+        </div>
+      </div>
+
+      <!-- Acceso al listado detallado de ventas del día -->
+      <div style="margin-top:12px;">
+        <a href="/sales/today">Ver ventas de hoy</a>
+      </div>
+    </div>
+
+    <!-- ===================== TABLA: PRODUCTOS VENDIDOS ===================== -->
+    <div class="card">
+      <div class="h2">Productos vendidos</div>
+
+      <!--
+        Si existe .Rows:
+        - Renderiza tabla con detalle por producto.
+        Si NO existe:
+        - Muestra mensaje de “sin ventas”.
+      -->
+      {{if .Rows}}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Cantidad</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Rows}}
+            <tr>
+              <td>{{.ProductName}}</td>
+              <td>
+                <!--
+                  Badge para cantidad vendida:
+                  - <= 5  → advertencia (warn)
+                  - > 5   → OK (ok)
+                  Nota: este umbral es de UX y puede ajustarse según negocio.
+                -->
+                {{if le .Qty 5}}
+                  <span class="badge warn">{{.Qty}}</span>
+                {{else}}
+                  <span class="badge ok">{{.Qty}}</span>
+                {{end}}
+              </td>
+
+              <!-- Subtotal con formato monetario fijo a 2 decimales -->
+              <td><b>${{printf "%.2f" .Subtotal}}</b></td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      {{else}}
+        <!-- Estado vacío: no hubo ventas hoy -->
+        <span class="badge">No hay ventas registradas hoy.</span>
+      {{end}}
+    </div>
+
+  </div>
+
+</body>
+</html>
+{{end}}

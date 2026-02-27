@@ -1,0 +1,304 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "API del sistema de inventario y ventas",
+        "title": "Inventario Ventas API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "host": "localhost:8080",
+    "basePath": "/",
+    "paths": {
+        "/api/products": {
+            "post": {
+                "description": "Crea un producto nuevo",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Productos"
+                ],
+                "summary": "Crear producto",
+                "parameters": [
+                    {
+                        "description": "Producto",
+                        "name": "product",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.Product"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/api.Product"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/products/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Productos"
+                ],
+                "summary": "Obtener, actualizar o eliminar producto por ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID del producto",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.Product"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Productos"
+                ],
+                "summary": "Obtener, actualizar o eliminar producto por ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID del producto",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.Product"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Productos"
+                ],
+                "summary": "Obtener, actualizar o eliminar producto por ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID del producto",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.Product"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/sales": {
+            "get": {
+                "description": "Devuelve la lista de ventas registradas",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ventas"
+                ],
+                "summary": "Listar ventas",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/api.SaleDTO"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Crea una nueva venta y descuenta stock",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ventas"
+                ],
+                "summary": "Crear venta",
+                "parameters": [
+                    {
+                        "description": "Venta",
+                        "name": "sale",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.SaleCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/api.SaleDTO"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/sales/{id}": {
+            "get": {
+                "description": "Devuelve cabecera e items de una venta",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ventas"
+                ],
+                "summary": "Obtener venta por ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID de la venta",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.SaleDTO"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "api.Product": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "precio": {
+                    "type": "number"
+                },
+                "stock": {
+                    "type": "integer"
+                }
+            }
+        },
+        "api.SaleCreateRequest": {
+            "type": "object",
+            "properties": {
+                "customer_id": {
+                    "type": "string"
+                },
+                "customer_name": {
+                    "type": "string"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/api.SaleItemDTO"
+                    }
+                }
+            }
+        },
+        "api.SaleDTO": {
+            "type": "object",
+            "properties": {
+                "customer_id": {
+                    "description": "Cédula/RUC/ID",
+                    "type": "string"
+                },
+                "customer_name": {
+                    "description": "Nombre del cliente",
+                    "type": "string"
+                },
+                "date": {
+                    "description": "DATETIME (string)",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID de la venta",
+                    "type": "integer"
+                },
+                "items": {
+                    "description": "Detalle (solo en GET /{id})",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/api.SaleItemDTO"
+                    }
+                },
+                "total": {
+                    "description": "Total venta",
+                    "type": "number"
+                }
+            }
+        },
+        "api.SaleItemDTO": {
+            "type": "object",
+            "properties": {
+                "cantidad": {
+                    "description": "Cantidad vendida",
+                    "type": "integer"
+                },
+                "precio": {
+                    "description": "Precio unitario (respuesta)",
+                    "type": "number"
+                },
+                "product_id": {
+                    "description": "ID del producto",
+                    "type": "integer"
+                },
+                "product_name": {
+                    "description": "Nombre del producto (respuesta)",
+                    "type": "string"
+                },
+                "subtotal": {
+                    "description": "Cantidad * Precio (respuesta)",
+                    "type": "number"
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,202 @@
+basePath: /
+definitions:
+  api.Product:
+    properties:
+      id:
+        type: integer
+      nombre:
+        type: string
+      precio:
+        type: number
+      stock:
+        type: integer
+    type: object
+  api.SaleCreateRequest:
+    properties:
+      customer_id:
+        type: string
+      customer_name:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/api.SaleItemDTO'
+        type: array
+    type: object
+  api.SaleDTO:
+    properties:
+      customer_id:
+        description: Cédula/RUC/ID
+        type: string
+      customer_name:
+        description: Nombre del cliente
+        type: string
+      date:
+        description: DATETIME (string)
+        type: string
+      id:
+        description: ID de la venta
+        type: integer
+      items:
+        description: Detalle (solo en GET /{id})
+        items:
+          $ref: '#/definitions/api.SaleItemDTO'
+        type: array
+      total:
+        description: Total venta
+        type: number
+    type: object
+  api.SaleItemDTO:
+    properties:
+      cantidad:
+        description: Cantidad vendida
+        type: integer
+      precio:
+        description: Precio unitario (respuesta)
+        type: number
+      product_id:
+        description: ID del producto
+        type: integer
+      product_name:
+        description: Nombre del producto (respuesta)
+        type: string
+      subtotal:
+        description: Cantidad * Precio (respuesta)
+        type: number
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API del sistema de inventario y ventas
+  title: Inventario Ventas API
+  version: "1.0"
+paths:
+  /api/products:
+    post:
+      consumes:
+      - application/json
+      description: Crea un producto nuevo
+      parameters:
+      - description: Producto
+        in: body
+        name: product
+        required: true
+        schema:
+          $ref: '#/definitions/api.Product'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.Product'
+      summary: Crear producto
+      tags:
+      - Productos
+  /api/products/{id}:
+    delete:
+      parameters:
+      - description: ID del producto
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.Product'
+      summary: Obtener, actualizar o eliminar producto por ID
+      tags:
+      - Productos
+    get:
+      parameters:
+      - description: ID del producto
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.Product'
+      summary: Obtener, actualizar o eliminar producto por ID
+      tags:
+      - Productos
+    put:
+      parameters:
+      - description: ID del producto
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.Product'
+      summary: Obtener, actualizar o eliminar producto por ID
+      tags:
+      - Productos
+  /api/sales:
+    get:
+      description: Devuelve la lista de ventas registradas
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/api.SaleDTO'
+            type: array
+      summary: Listar ventas
+      tags:
+      - Ventas
+    post:
+      consumes:
+      - application/json
+      description: Crea una nueva venta y descuenta stock
+      parameters:
+      - description: Venta
+        in: body
+        name: sale
+        required: true
+        schema:
+          $ref: '#/definitions/api.SaleCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.SaleDTO'
+      summary: Crear venta
+      tags:
+      - Ventas
+  /api/sales/{id}:
+    get:
+      description: Devuelve cabecera e items de una venta
+      parameters:
+      - description: ID de la venta
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.SaleDTO'
+      summary: Obtener venta por ID
+      tags:
+      - Ventas
+swagger: "2.0"

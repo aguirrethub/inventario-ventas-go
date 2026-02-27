@@ -1,0 +1,214 @@
+{{define "products.html"}}
+<!--
+products.html
+--------------
+Vista de gestión de productos.
+
+Responsabilidad:
+- Permitir crear nuevos productos (POST tradicional).
+- Listar productos existentes.
+- Permitir edición y eliminación mediante consumo de la API REST (/api/products).
+
+Arquitectura aplicada:
+- Render inicial con Go Templates (SSR).
+- Operaciones dinámicas (PUT / DELETE) vía fetch() contra la API JSON.
+-->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Productos</title>
+
+  <!-- Estilos globales -->
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+  <!-- ===================== HEADER ===================== -->
+  <div class="topbar">
+    <div class="inner">
+      <div class="brand">
+        <b>Inventario de Productos</b>
+        <small>Agregar y listar productos</small>
+      </div>
+      <a href="/">Inicio</a>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- ===================== FORMULARIO CREACIÓN ===================== -->
+    <div class="card">
+      <div class="h2">Agregar Producto</div>
+
+      <!--
+        POST tradicional (form submit)
+        Manejado por handler: ProductCreate
+      -->
+      <form method="POST" action="/products/new" class="row">
+        <div class="field">
+          <label>Nombre</label>
+          <input class="input" name="name" placeholder="Nombre del producto" required>
+        </div>
+
+        <div class="field">
+          <label>Precio</label>
+          <input class="input" name="price" type="number" step="0.01" placeholder="Precio" required>
+        </div>
+
+        <div class="field">
+          <label>Stock inicial</label>
+          <input class="input" name="stock" type="number" placeholder="Stock inicial" required>
+        </div>
+
+        <button class="btn" type="submit">Guardar</button>
+      </form>
+    </div>
+
+    <!-- ===================== LISTADO ===================== -->
+    <div class="card">
+      <div class="h2">Lista de Productos</div>
+
+      <!--
+        La vista recibe un slice []models.Product
+        proveniente del handler ProductsList
+      -->
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width:70px;">ID</th>
+            <th>Nombre</th>
+            <th style="width:140px;">Precio</th>
+            <th style="width:120px;">Stock</th>
+            <th style="width:220px;">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .}}
+          <tr>
+            <td>{{.ID}}</td>
+            <td><b>{{.Name}}</b></td>
+            <td>${{.Price}}</td>
+
+            <!--
+              Indicador visual de nivel de stock:
+              - <= 5   → crítico (rojo)
+              - <= 20  → advertencia (amarillo)
+              - > 20   → saludable (verde)
+            -->
+            <td>
+              {{if le .Stock 5}}
+                <span class="badge bad">{{.Stock}}</span>
+              {{else if le .Stock 20}}
+                <span class="badge warn">{{.Stock}}</span>
+              {{else}}
+                <span class="badge ok">{{.Stock}}</span>
+              {{end}}
+            </td>
+
+            <td>
+              <!-- Edición vía API REST -->
+              <button class="btn" type="button" onclick="editarProducto({{.ID}})">Editar</button>
+
+              <!-- Eliminación vía API REST -->
+              <button class="btn" type="button"
+                style="border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.14);"
+                onclick="eliminarProducto({{.ID}})">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+
+      <div style="margin-top:12px">
+        <a href="/">Volver al inicio</a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== SCRIPT CLIENT-SIDE ===================== -->
+  <script>
+
+    /*
+      eliminarProducto:
+      - Llama al endpoint DELETE /api/products/{id}
+      - Si la respuesta es OK, recarga la página
+    */
+    async function eliminarProducto(id){
+      if(!confirm("¿Eliminar producto ID " + id + "?")) return;
+
+      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      if(!res.ok){
+        const e = await res.json().catch(()=> ({}));
+        alert(e.error || e.detail || "No se pudo eliminar");
+        return;
+      }
+      location.reload();
+    }
+
+    /*
+      editarProducto:
+      - Obtiene el producto vía GET /api/products/{id}
+      - Solicita nuevos valores con prompt()
+      - Envía PUT /api/products/{id} en JSON
+      - Recarga la página si es exitoso
+    */
+    async function editarProducto(id){
+
+      // 1) Obtener producto actual
+      const r1 = await fetch(`/api/products/${id}`);
+      if(!r1.ok){
+        alert("No se pudo cargar el producto");
+        return;
+      }
+      const p = await r1.json();
+
+      // Compatibilidad API (name/price o nombre/precio)
+      const nombreActual = (p.nombre ?? p.name ?? "").toString();
+      const precioActual = (p.precio ?? p.price ?? 0);
+      const stockActual  = (p.stock ?? 0);
+
+      // 2) Solicitar nuevos datos
+      const nombre = prompt("Nombre:", nombreActual);
+      if(nombre === null) return;
+
+      const precioStr = prompt("Precio:", precioActual);
+      if(precioStr === null) return;
+
+      const stockStr = prompt("Stock:", stockActual);
+      if(stockStr === null) return;
+
+      const precio = parseFloat(precioStr);
+      const stock  = parseInt(stockStr, 10);
+
+      // Validación básica
+      if(!nombre.trim() || !Number.isFinite(precio) || precio <= 0 || !Number.isFinite(stock) || stock < 0){
+        alert("Datos inválidos (nombre, precio > 0, stock >= 0)");
+        return;
+      }
+
+      // 3) Enviar actualización vía API
+      const r2 = await fetch(`/api/products/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre: nombre.trim(), precio, stock })
+      });
+
+      if(!r2.ok){
+        const e = await r2.json().catch(()=> ({}));
+        alert(e.error || e.detail || "No se pudo actualizar");
+        return;
+      }
+
+      location.reload();
+    }
+  </script>
+
+</body>
+</html>
+{{end}}

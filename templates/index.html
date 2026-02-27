@@ -1,0 +1,76 @@
+{{define "index.html"}}
+<!--
+index.html
+-----------
+Vista principal (home) del sistema Inventario y Ventas.
+
+Responsabilidad:
+- Servir como panel de navegación inicial.
+- Proveer accesos rápidos a las principales funcionalidades:
+  • Gestión de productos
+  • Registro de ventas
+  • Reporte diario
+  • Documentación de la API (Swagger)
+
+Esta vista no recibe datos dinámicos complejos.
+Funciona como dashboard básico del sistema.
+-->
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sistema Inventario y Ventas</title>
+
+  <!-- Hoja de estilos global del sistema -->
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+  <!-- ===================== BARRA SUPERIOR ===================== -->
+  <!-- Muestra estado general del servidor y acceso a Swagger -->
+  <div class="topbar">
+    <div class="inner">
+      <div class="brand">
+        <b>Sistema Inventario y Ventas</b>
+        <small>Servidor funcionando correctamente</small>
+      </div>
+
+      <!-- Acceso directo a documentación OpenAPI -->
+      <a href="/swagger/index.html">Swagger</a>
+    </div>
+  </div>
+
+  <!-- ===================== CONTENIDO PRINCIPAL ===================== -->
+  <div class="container">
+
+    <div class="card">
+      <div class="h2">Accesos rápidos</div>
+
+      <!-- Enlaces a funcionalidades principales del sistema -->
+      <div class="row">
+        <a class="btn" href="/products">Productos (Inventario)</a>
+        <a class="btn" href="/sales/new">Nueva venta</a>
+        <a class="btn" href="/reports/daily">Cierre del día</a>
+      </div>
+
+      <hr>
+
+      <!-- Sección API REST -->
+      <div class="h2">API</div>
+      <div class="row">
+
+        <!-- Documentación automática Swagger -->
+        <a class="btn" href="/swagger/index.html">Ver documentación (Swagger)</a>
+
+        <!-- Endpoint JSON directo -->
+        <a class="btn" href="/api/products">Ver JSON: productos</a>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
+{{end}}

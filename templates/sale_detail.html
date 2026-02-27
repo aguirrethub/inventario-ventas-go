@@ -1,0 +1,145 @@
+{{define "sale_detail.html"}}
+<!--
+sale_detail.html
+----------------
+Vista de detalle de una venta específica.
+
+Responsabilidad:
+- Mostrar cabecera de venta:
+  • ID, fecha/hora, cliente, cédula, total
+- Mostrar listado de ítems vendidos:
+  • producto, cantidad, precio unitario, subtotal por línea
+- Proveer navegación para volver a:
+  • ventas del día
+  • cierre del día
+  • inicio
+
+Datos esperados (ViewModel):
+- SaleDetailView (handlers):
+  - ID           int
+  - DateStr      string (YYYY-MM-DD)
+  - TimeStr      string (HH:MM)
+  - CustomerName string
+  - CustomerID   string
+  - Total        float64
+  - Items        []SaleDetailRow { ProductName, Qty, Price, Subtotal }
+-->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detalle venta #{{.ID}}</title>
+
+  <!-- Estilos globales -->
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+  <!-- ===================== HEADER / NAVEGACIÓN ===================== -->
+  <div class="topbar">
+    <div class="inner">
+      <div class="brand">
+        <b>Detalle de venta #{{.ID}}</b>
+        <small>Información completa de la venta</small>
+      </div>
+
+      <!-- Navegación rápida entre pantallas -->
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="/sales/today">Ventas de hoy</a>
+        <a href="/reports/daily">Cierre del día</a>
+        <a href="/">Inicio</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- ===================== CABECERA / RESUMEN ===================== -->
+    <div class="card">
+      <div class="h2">Resumen</div>
+
+      <!--
+        Información principal de la venta.
+        DateStr y TimeStr vienen formateados desde el handler,
+        para evitar lógica de formato en la vista.
+      -->
+      <div class="row">
+        <div class="field">
+          <label>Fecha</label>
+          <div><b>{{.DateStr}} {{.TimeStr}}</b></div>
+        </div>
+
+        <div class="field">
+          <label>Cliente</label>
+          <div><b>{{.CustomerName}}</b></div>
+        </div>
+
+        <div class="field">
+          <label>Cédula</label>
+          <div><b>{{.CustomerID}}</b></div>
+        </div>
+
+        <div class="field">
+          <label>Total</label>
+          <!-- Formato monetario fijo a 2 decimales -->
+          <div><b>${{printf "%.2f" .Total}}</b></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== DETALLE: ÍTEMS ===================== -->
+    <div class="card">
+      <div class="h2">Items</div>
+
+      <!--
+        Si hay ítems:
+        - Renderiza tabla con cada línea de producto.
+        Si NO hay ítems:
+        - Muestra estado vacío.
+      -->
+      {{if .Items}}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Precio</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Items}}
+          <tr>
+            <td>{{.ProductName}}</td>
+            <td><span class="badge ok">{{.Qty}}</span></td>
+
+            <!-- Precio unitario (histórico de la venta) -->
+            <td>${{printf "%.2f" .Price}}</td>
+
+            <!-- Subtotal por línea = Qty * Price -->
+            <td><b>${{printf "%.2f" .Subtotal}}</b></td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+      {{else}}
+        <span class="badge">No hay items para esta venta.</span>
+      {{end}}
+    </div>
+
+    <!-- ===================== FOOTER / LINKS ===================== -->
+    <div class="card" style="padding:12px;">
+      <a href="/sales/today">← Volver a ventas de hoy</a>
+      <span style="color: var(--muted);"> | </span>
+      <a href="/reports/daily">Cierre del día</a>
+      <span style="color: var(--muted);"> | </span>
+      <a href="/">Inicio</a>
+    </div>
+
+  </div>
+
+</body>
+</html>
+{{end}}

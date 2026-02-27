@@ -1,0 +1,224 @@
+{{define "sale_new.html"}}
+<!--
+sale_new.html
+-------------
+Vista de creación de una nueva venta.
+
+Responsabilidad:
+- Recibir datos del cliente (nombre + cédula).
+- Permitir agregar múltiples líneas de productos (producto + cantidad).
+- Enviar el formulario al backend (POST /sales/new).
+
+Datos esperados (ViewModel):
+- SaleNewView (handlers):
+  - Products: []ProductOption { ID, Name, Price, Stock }
+  - Error: string (mensaje de validación del backend)
+
+Arquitectura aplicada:
+- Render inicial con Go Templates.
+- Construcción dinámica del detalle de venta con JavaScript (DOM),
+  sin dependencias externas (vanilla JS).
+-->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Nueva venta</title>
+
+  <!-- Estilos globales -->
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+  <!-- ===================== HEADER / NAVEGACIÓN ===================== -->
+  <div class="topbar">
+    <div class="inner">
+      <div class="brand">
+        <b>Nueva venta</b>
+        <small>Registrar cliente y productos</small>
+      </div>
+
+      <!-- Links a secciones principales -->
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="/">Inicio</a>
+        <a href="/products">Productos</a>
+        <a href="/reports/daily">Cierre del día</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- ===================== MENSAJE DE ERROR (BACKEND) ===================== -->
+    <!-- Si el handler detecta una validación fallida, envía .Error -->
+    {{if .Error}}
+      <div class="card" style="border-color: rgba(239,68,68,.35);">
+        <b style="color:#fecaca;">Error:</b>
+        <span style="color:#fecaca;">{{.Error}}</span>
+      </div>
+    {{end}}
+
+    <!-- ===================== FORMULARIO PRINCIPAL ===================== -->
+    <div class="card">
+      <div class="h2">Datos del cliente</div>
+
+      <!--
+        Formulario POST /sales/new
+        El backend espera:
+        - customer_name
+        - customer_id
+        - product_id (array)
+        - quantity   (array)
+      -->
+      <form method="POST" action="/sales/new" id="saleForm">
+        <div class="row">
+          <div class="field">
+            <label>Cliente (nombre)</label>
+            <input class="input" name="customer_name" placeholder="Nombre del cliente" required>
+          </div>
+
+          <div class="field">
+            <label>Cédula</label>
+            <input class="input" name="customer_id" placeholder="Cédula" required>
+          </div>
+        </div>
+
+        <hr>
+
+        <!-- ===================== DETALLE DE PRODUCTOS ===================== -->
+        <div class="h2">Productos</div>
+
+        <!-- Contenedor donde JS va agregando filas dinámicamente -->
+        <div id="items" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+        <div class="row" style="margin-top:12px;">
+          <!-- Agrega una nueva fila de producto -->
+          <button class="btn" type="button" id="btnAdd">+ Agregar producto</button>
+
+          <!-- Envío del formulario -->
+          <button class="btn" type="submit"
+            style="border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.16);">
+            Confirmar venta
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- ===================== SCRIPT CLIENT-SIDE ===================== -->
+  <script>
+
+    /*
+      products:
+      - Array generado por el servidor usando Go Templates.
+      - Contiene productos disponibles (stock > 0) para poblar el <select>.
+      - Se hace así para evitar una llamada extra al backend (optimiza UX).
+    */
+    const products = [
+      {{range .Products}}
+        { id: {{.ID}}, name: {{printf "%q" .Name}}, price: {{printf "%.2f" .Price}}, stock: {{.Stock}} },
+      {{end}}
+    ];
+
+    /*
+      makeRow:
+      - Construye una fila de detalle de venta:
+        • select producto (name="product_id")
+        • input cantidad (name="quantity")
+        • botón eliminar fila
+      - Se usa name="product_id" y name="quantity" (mismos nombres repetidos)
+        para que el backend reciba arrays: product_id[] y quantity[].
+    */
+    function makeRow(){
+      const wrap = document.createElement("div");
+      wrap.className = "card";
+      wrap.style.margin = "0";
+      wrap.style.padding = "12px";
+
+      const row = document.createElement("div");
+      row.className = "row";
+
+      // ===================== SELECT DE PRODUCTO =====================
+      const selWrap = document.createElement("div");
+      selWrap.className = "field";
+
+      const selLabel = document.createElement("label");
+      selLabel.textContent = "Producto";
+
+      const sel = document.createElement("select");
+      sel.name = "product_id";
+      sel.required = true;
+      sel.className = "input";
+      sel.style.minWidth = "320px";
+
+      // Opción placeholder
+      const opt0 = document.createElement("option");
+      opt0.value = "";
+      opt0.textContent = "-- Selecciona producto --";
+      sel.appendChild(opt0);
+
+      // Opciones dinámicas desde products[]
+      products.forEach(p => {
+        const o = document.createElement("option");
+        o.value = p.id;
+        o.textContent = `${p.name} (Stock: ${p.stock}) - $${p.price}`;
+        sel.appendChild(o);
+      });
+
+      selWrap.appendChild(selLabel);
+      selWrap.appendChild(sel);
+
+      // ===================== INPUT CANTIDAD =====================
+      const qtyWrap = document.createElement("div");
+      qtyWrap.className = "field";
+
+      const qtyLabel = document.createElement("label");
+      qtyLabel.textContent = "Cantidad";
+
+      const qty = document.createElement("input");
+      qty.name = "quantity";
+      qty.type = "number";
+      qty.min = "1";
+      qty.placeholder = "Cantidad";
+      qty.required = true;
+      qty.className = "input";
+      qty.style.width = "160px";
+
+      qtyWrap.appendChild(qtyLabel);
+      qtyWrap.appendChild(qty);
+
+      // ===================== BOTÓN ELIMINAR =====================
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn";
+      del.textContent = "Eliminar";
+      del.style.borderColor = "rgba(239,68,68,.35)";
+      del.style.background = "rgba(239,68,68,.14)";
+      del.onclick = () => wrap.remove();
+
+      row.appendChild(selWrap);
+      row.appendChild(qtyWrap);
+      row.appendChild(del);
+
+      wrap.appendChild(row);
+      return wrap;
+    }
+
+    // Referencias DOM
+    const items = document.getElementById("items");
+    const btnAdd = document.getElementById("btnAdd");
+
+    // Agregar filas dinámicamente al click
+    btnAdd.addEventListener("click", () => {
+      items.appendChild(makeRow());
+    });
+
+    // UX: iniciar con 1 fila por defecto para evitar formulario vacío
+    items.appendChild(makeRow());
+  </script>
+</body>
+</html>
+{{end}}

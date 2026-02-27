@@ -1,0 +1,105 @@
+{{define "sales_today.html"}}
+<!--
+sales_today.html
+----------------
+Vista de listado de ventas registradas en el día actual.
+
+Responsabilidad:
+- Mostrar una tabla con las ventas del día (hora, cliente, total).
+- Proveer enlace al detalle de cada venta: /sales/{id}.
+- Manejar el estado vacío (si no existen ventas hoy).
+
+Datos esperados (ViewModel):
+- SalesTodayView (handlers):
+  - Rows: []SaleTodayRow {
+      ID, TimeStr, CustomerName, CustomerID, Total
+    }
+
+Nota:
+- TimeStr se entrega ya formateado desde el backend (strftime('%H:%M')),
+  evitando lógica de formato en la vista.
+-->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ventas de hoy</title>
+
+  <!-- Estilos globales -->
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+  <!-- ===================== HEADER / NAVEGACIÓN ===================== -->
+  <div class="topbar">
+    <div class="inner">
+      <div class="brand">
+        <b>Ventas de hoy</b>
+        <small>Listado de ventas registradas</small>
+      </div>
+
+      <!-- Navegación rápida -->
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="/">Inicio</a>
+        <a href="/sales/new">Nueva venta</a>
+        <a href="/reports/daily">Cierre del día</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- ===================== TABLA DE VENTAS ===================== -->
+    <div class="card">
+      <div class="h2">Listado</div>
+
+      <!--
+        Si existen registros:
+        - Renderiza tabla con ventas del día.
+        Si no existen:
+        - Muestra mensaje informativo.
+      -->
+      {{if .Rows}}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th>ID</th>
+            <th>Cliente</th>
+            <th>Cédula</th>
+            <th>Total</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Rows}}
+          <tr>
+            <td>{{.TimeStr}}</td>
+            <td>{{.ID}}</td>
+            <td>{{.CustomerName}}</td>
+            <td>{{.CustomerID}}</td>
+
+            <!-- Total con formato monetario fijo -->
+            <td><b>${{printf "%.2f" .Total}}</b></td>
+
+            <!-- Enlace al detalle de venta -->
+            <td>
+              <a class="btn" href="/sales/{{.ID}}">Ver detalle</a>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+      {{else}}
+        <span class="badge">No hay ventas registradas hoy.</span>
+      {{end}}
+
+    </div>
+
+  </div>
+
+</body>
+</html>
+{{end}}
